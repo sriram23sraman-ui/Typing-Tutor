@@ -1,0 +1,95 @@
+# Typing-Tutor
+import random
+import time
+import subprocess
+
+# List of random words
+word_list = [
+    "programming", "python", "keyboard", "typing", "speed", "accuracy", "practice", "lessons",
+    "improve", "efficiency", "challenge", "computer", "code", "developer", "software", "technology",
+    "exercise", "productivity", "goals", "performance", "fun", "quick", "smart", "enhance", "growth",
+    "achievements", "focus", "learning", "skills", "test", "success", "motivation", "progress"
+]
+
+def show_popup(title, message):
+    """Display a Zenity info message box."""
+    subprocess.run(['zenity', '--info', '--title', title, '--no-wrap', '--text', message])
+
+def get_input(prompt):
+    """Use Zenity to get user input."""
+    try:
+        result = subprocess.run(
+            ['zenity', '--entry', '--title=Typing Practice', '--text', prompt],
+            capture_output=True, text=True, check=True
+        )
+        return result.stdout.strip()
+    except subprocess.CalledProcessError:
+        return ""  # User cancelled
+
+def ask_yes_no(prompt):
+    """Use Zenity to ask a Yes/No question."""
+    result = subprocess.run(['zenity', '--question', '--title=Typing Practice', '--text', prompt])
+    return result.returncode == 0  # 0 = Yes, 1 = No
+
+def generate_sentence():
+    num_words = random.randint(5, 12)
+    sentence = random.sample(word_list, num_words)
+    random.shuffle(sentence)
+    return ' '.join(sentence).capitalize() + '.'
+
+def start_lesson():
+    lesson = generate_sentence()
+    show_popup("Typing Lesson", f"Type the following sentence:\n\n{lesson}")
+
+    start_time = time.time()
+    user_input = get_input("Type the sentence shown previously:")
+    time_taken = time.time() - start_time
+
+    correct_words = sum([1 for word, user_word in zip(lesson.split(), user_input.split()) if word == user_word])
+    accuracy = (correct_words / len(lesson.split())) * 100
+    wpm = (correct_words / time_taken) * 60 if time_taken > 0 else 0
+
+    show_popup("Lesson Results", f"Time: {int(time_taken)} sec\nAccuracy: {int(accuracy)} %\nWPM: {int(wpm)}")
+
+    return accuracy, wpm
+
+def typing_practice():
+    total_accuracy = 0
+    total_wpm = 0
+    lessons_completed = 0
+
+    while True:
+        accuracy, wpm = start_lesson()
+        total_accuracy += accuracy
+        total_wpm += wpm
+        lessons_completed += 1
+
+        avg_accuracy = total_accuracy / lessons_completed
+        avg_wpm = total_wpm / lessons_completed
+
+        show_popup("Practice Summary",
+                   f"Lesson {lessons_completed} complete!\n\n"
+                   f"Average Accuracy: {int(avg_accuracy)} %\n"
+                   f"Average WPM: {int(avg_wpm)}")
+
+        if not ask_yes_no("Would you like to try another lesson?"):
+            show_popup("Goodbye", "Thank you for practicing!\nSlow but steady — you'll get faster!")
+            break
+
+def show_guidelines():
+    guidelines = (
+        "Finger Typing Guidelines:\n\n"
+        "Left Pinky: q, a, z\n"
+        "Left Ring Finger: w, s, x\n"
+        "Left Middle Finger: e, d, c\n"
+        "Left Index Finger: r, t, f, g, v, b\n"
+        "Right Index Finger: y, u, h, j, n, m\n"
+        "Right Middle Finger: i, k\n"
+        "Right Ring Finger: o, l\n"
+        "Right Pinky: p, ;"
+    )
+    show_popup("Welcome to the Typing Practice App!", guidelines)
+
+# Run the app
+show_guidelines()
+typing_practice()
